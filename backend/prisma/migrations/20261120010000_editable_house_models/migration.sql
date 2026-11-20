@@ -1,0 +1,11 @@
+ALTER TABLE `HouseModel`
+  ADD COLUMN `pdfUrl` VARCHAR(500) NULL,
+  ADD COLUMN `panoramas` JSON NULL;
+
+INSERT INTO `HouseModel` (`slug`, `name`, `area`, `description`, `image`, `videoId`, `pdfUrl`, `panoramas`, `priceUsd`, `featured`, `active`, `sortOrder`, `createdAt`, `updatedAt`)
+VALUES
+  ('modulo-18', 'Módulo 18 m²', 18, 'Módulo monoambiente · también oficina, aula o local', '/modulo-18.jpg', 'Y54bsjJCyVU', NULL, '["https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0124-b6745f62d2f7.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0125-5037ba775772.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0126-f7db6a588e22.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0128-eaeb00a824b3.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0129-c9df1e7fb085.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/18m2/het-0130-446ff81ef93e.webp"]', 7500, false, true, 1, NOW(3), NOW(3)),
+  ('casa-30', 'Casa 30 m²', 30, '1 dormitorio · 1 baño', '/casa-30.jpg', 'Z7onhKVl9sE', 'https://www.tucasaideal.com.uy/_files/ugd/0e7c27_e8aebf04e7f44bb892a88087b3bba63a.pdf', '["https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/30m2/het-0139-12b4b4cae651.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/30m2/het-0140-0d54a0d41b44.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/30m2/het-0141-5617f6a2c742.webp"]', 14500, false, true, 2, NOW(3), NOW(3)),
+  ('casa-42', 'Casa 42 m²', 42, '2 dormitorios · 1 baño', '/casa-42.jpg', 'x0n3MMZ64TY', 'https://www.tucasaideal.com.uy/_files/ugd/0e7c27_a595cf36d62c4fd1a2a7268dbe1a2ad1.pdf', '["https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/42m2/casa-42-hober-ba-o-0904ba917b58.webp","https://pub-a2604d53f3364921bed8e6b26a67d171.r2.dev/models-360/42m2/casa-42-hober-het-0173-2201afcd3c05.webp"]', 20500, true, true, 3, NOW(3), NOW(3)),
+  ('casa-52', 'Casa 52 m²', 52, '3 dormitorios · 1 baño', '/obras/52m2-rocha.jpg', 'vRzicYFD6AA', 'https://www.tucasaideal.com.uy/_files/ugd/0e7c27_29d6f4d08af244cb83d54c9af87fd65e.pdf', NULL, 22500, false, true, 4, NOW(3), NOW(3))
+ON DUPLICATE KEY UPDATE `updatedAt` = `updatedAt`;

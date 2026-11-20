@@ -4,7 +4,7 @@ import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express'
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthGateway } from '../auth/auth.gateway';
 import { AdminService } from './admin.service';
-import { BusinessProfileDto, CreateGoogleReviewDto, CreateProjectDto, CreateProjectStatusDto, CreateWorkDto, HouseCountProfileDto, ToggleActiveDto, UpdateLeadStatusDto, UpdateProjectDto, UpdateWorkDto } from './admin.dto';
+import { BusinessProfileDto, CreateGoogleReviewDto, CreateProjectDto, CreateProjectStatusDto, CreateWorkDto, HouseCountProfileDto, ToggleActiveDto, UpdateHouseModelDto, UpdateLeadStatusDto, UpdateProjectDto, UpdateWorkDto } from './admin.dto';
 import { R2StorageService, type UploadedImage } from './r2-storage.service';
 import { GooglePlacesReviewsService } from '../reviews/google-places-reviews.service';
 
@@ -23,6 +23,19 @@ export class AdminController {
   @Get('business-profile') businessProfile() { return this.admin.businessProfile(); }
   @Patch('business-profile') async updateBusinessProfile(@Body() dto: BusinessProfileDto) { const profile = await this.admin.updateBusinessProfile(dto); this.gateway.notifyBusinessProfile(profile); return profile; }
   @Patch('house-count-profile') async updateHouseCountProfile(@Body() dto: HouseCountProfileDto) { const profile = await this.admin.updateHouseCountProfile(dto); this.gateway.notifyBusinessProfile(profile); return profile; }
+  @Get('models') models() { return this.admin.houseModels(); }
+  @Patch('models/:id') @UseInterceptors(FilesInterceptor('image', 1, { limits: { fileSize: 12 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(file.mimetype.match(/^image\/(jpeg|png|webp|avif)$/) ? null : new BadRequestException('Solo se permiten imágenes JPG, PNG, WebP o AVIF.'), Boolean(file.mimetype.match(/^image\/(jpeg|png|webp|avif)$/))) }))
+  async updateModel(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateHouseModelDto, @UploadedFiles() files: UploadedImage[] = []) {
+    const current = await this.admin.houseModels().then((items) => items.find((item) => item.id === id));
+    if (!current) throw new BadRequestException('El modelo no existe.');
+    const uploaded = await this.storage.uploadHouseImages(files);
+    try {
+      const model = await this.admin.updateHouseModel(id, dto, uploaded[0]);
+      this.gateway.notifyModelsChanged(id);
+      if (uploaded[0] && /^https?:\/\//.test(current.image)) await this.storage.deleteHouseImages([current.image]);
+      return model;
+    } catch (error) { await this.storage.deleteHouseImages(uploaded); throw error; }
+  }
   @Get('reviews') googleReviews() { return this.admin.googleReviews(); }
   @Post('reviews/sync') syncGoogleReviews() { return this.placesReviews.sync(true); }
   @Post('reviews') async createGoogleReview(@Body() dto: CreateGoogleReviewDto) { const review = await this.admin.createGoogleReview(dto); this.gateway.notifyReviewsChanged({ action: 'created', reviewId: review.id }); return review; }

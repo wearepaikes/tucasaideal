@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { BusinessProfileDto, CreateGoogleReviewDto, CreateProjectDto, CreateProjectStatusDto, CreateWorkDto, HouseCountProfileDto, UpdateWorkDto } from './admin.dto';
+import { BusinessProfileDto, CreateGoogleReviewDto, CreateProjectDto, CreateProjectStatusDto, CreateWorkDto, HouseCountProfileDto, UpdateHouseModelDto, UpdateWorkDto } from './admin.dto';
 
 @Injectable()
 export class AdminService {
@@ -156,6 +156,19 @@ export class AdminService {
   deleteWork(id: number) { return this.prisma.work.delete({ where: { id } }); }
   toggleWork(id: number, active: boolean) { return this.prisma.work.update({ where: { id }, data: { active } }); }
   replaceWorkPanoramas(id: number, panoramas: string[]) { return this.prisma.work.update({ where: { id }, data: { panoramas } }); }
+
+  houseModels() { return this.prisma.houseModel.findMany({ orderBy: { sortOrder: 'asc' } }); }
+  updateHouseModel(id: number, dto: UpdateHouseModelDto, image?: string) {
+    return this.prisma.houseModel.update({
+      where: { id },
+      data: {
+        ...dto,
+        videoId: this.youtubeId(dto.videoId),
+        pdfUrl: dto.pdfUrl?.trim() || null,
+        ...(image ? { image } : {}),
+      },
+    });
+  }
 
   googleReviews() { return (this.prisma as any).googleReview.findMany({ orderBy: [{ reviewDate: 'desc' }, { createdAt: 'desc' }] }); }
   createGoogleReview(dto: CreateGoogleReviewDto) {

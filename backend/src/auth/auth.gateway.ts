@@ -68,6 +68,10 @@ export class AuthGateway implements OnGatewayConnection {
     this.server.emit('works:updated', change);
   }
 
+  notifyModelsChanged(modelId: number) {
+    this.server.emit('models:updated', { action: 'updated', modelId });
+  }
+
   notifyReviewsChanged(change: { action: 'created' | 'replacement' | 'deleted' | 'visibility' | 'synced'; reviewId: number }) {
     this.server.emit('reviews:updated', change);
   }

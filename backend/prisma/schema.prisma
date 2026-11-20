@@ -35,6 +35,8 @@ model HouseModel {
   description String   @db.VarChar(255)
   image       String   @db.VarChar(255)
   videoId     String?  @db.VarChar(30)
+  pdfUrl      String?  @db.VarChar(500)
+  panoramas   Json?
   priceUsd    Decimal? @db.Decimal(12, 2)
   featured    Boolean  @default(false)
   active      Boolean  @default(true)

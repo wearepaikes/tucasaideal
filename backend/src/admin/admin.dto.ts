@@ -1,5 +1,5 @@
 import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class CreateProjectDto {
   @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
@@ -50,6 +50,18 @@ export class BusinessProfileDto {
 export class HouseCountProfileDto {
   @IsIn(['AUTOMATIC', 'MANUAL']) mode!: 'AUTOMATIC' | 'MANUAL';
   @ValidateIf((dto) => dto.mode === 'MANUAL') @IsInt() @Min(0) @Max(1000000) manualCount?: number;
+}
+
+export class UpdateHouseModelDto {
+  @IsString() @IsNotEmpty() @MaxLength(100) name!: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(1000) area!: number;
+  @IsString() @IsNotEmpty() @MaxLength(255) description!: string;
+  @Type(() => Number) @Min(0) @Max(99999999) priceUsd!: number;
+  @IsOptional() @IsString() @MaxLength(255) videoId?: string;
+  @IsOptional() @IsString() @MaxLength(500) pdfUrl?: string;
+  @Transform(({ value }) => value === true || value === 'true') @IsBoolean() featured!: boolean;
+  @Transform(({ value }) => value === true || value === 'true') @IsBoolean() active!: boolean;
+  @Type(() => Number) @IsInt() @Min(0) @Max(1000) sortOrder!: number;
 }
 
 export class CreateGoogleReviewDto {
