@@ -146,12 +146,16 @@ export class AdminService {
 
   works() { return this.prisma.work.findMany({ orderBy: { createdAt: 'desc' } }); }
   createWork(dto: CreateWorkDto, photos: string[], panoramas: string[] = []) {
-    const { coverSelection: _coverSelection, ...data } = dto;
-    return this.prisma.work.create({ data: { ...data, youtubeId: this.youtubeId(dto.youtubeId), photo: photos[0], photos, panoramas, model: String(dto.area), deliveredAt: dto.status === 'ENTREGADA' ? new Date() : null } });
+    const { coverSelection: _coverSelection, deliveredAt, ...data } = dto;
+    const date = deliveredAt === undefined
+      ? (dto.status === 'ENTREGADA' ? new Date() : null)
+      : (deliveredAt ? new Date(deliveredAt) : null);
+    return this.prisma.work.create({ data: { ...data, youtubeId: this.youtubeId(dto.youtubeId), photo: photos[0], photos, panoramas, model: String(dto.area), deliveredAt: date } });
   }
   updateWork(id: number, dto: UpdateWorkDto, photos: string[], panoramas: string[] = []) {
-    const { coverSelection: _coverSelection, existingPhotos: _existingPhotos, existingPanoramas: _existingPanoramas, ...data } = dto;
-    return this.prisma.work.update({ where: { id }, data: { ...data, youtubeId: this.youtubeId(dto.youtubeId), photo: photos[0], photos, panoramas, model: String(dto.area), deliveredAt: dto.status === 'ENTREGADA' ? new Date() : null } });
+    const { coverSelection: _coverSelection, existingPhotos: _existingPhotos, existingPanoramas: _existingPanoramas, deliveredAt, ...data } = dto;
+    const date = deliveredAt ? new Date(deliveredAt) : null;
+    return this.prisma.work.update({ where: { id }, data: { ...data, youtubeId: this.youtubeId(dto.youtubeId), photo: photos[0], photos, panoramas, model: String(dto.area), ...(deliveredAt !== undefined ? { deliveredAt: date } : {}) } });
   }
   deleteWork(id: number) { return this.prisma.work.delete({ where: { id } }); }
   toggleWork(id: number, active: boolean) { return this.prisma.work.update({ where: { id }, data: { active } }); }

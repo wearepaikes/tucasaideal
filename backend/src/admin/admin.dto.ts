@@ -1,4 +1,4 @@
-import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import { IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 
 export class CreateProjectDto {
@@ -26,6 +26,10 @@ export class CreateWorkDto {
   @IsString() @IsNotEmpty() @MaxLength(120) location!: string;
   @IsOptional() @IsString() @MaxLength(500) coverSelection?: string;
   @IsOptional() @IsString() @MaxLength(255) youtubeId?: string;
+  @ValidateIf((_object, value) => value !== undefined && value !== '')
+  @Matches(/^[1-9]\d{3}-\d{2}-\d{2}$/, { message: 'Ingresá una fecha de entrega válida.' })
+  @IsDateString({ strict: true }, { message: 'Ingresá una fecha de entrega válida.' })
+  deliveredAt?: string;
 }
 
 export class UpdateWorkDto extends CreateWorkDto {
