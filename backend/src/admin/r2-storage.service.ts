@@ -45,7 +45,7 @@ export class R2StorageService {
       }
       return uploaded;
     } catch (error) {
-      await this.deleteImages(uploaded, folder).catch(() => undefined);
+      await this.deleteObjects(uploaded, folder).catch(() => undefined);
       if (error instanceof BadRequestException) throw error;
       throw new ServiceUnavailableException('No pudimos guardar las imágenes en Cloudflare R2. Intentá nuevamente.');
     }
@@ -54,6 +54,29 @@ export class R2StorageService {
 
   uploadProjectImages(files: UploadedImage[]) { return this.uploadImages(files, 'projects'); }
   uploadHouseImages(files: UploadedImage[]) { return this.uploadImages(files, 'houses'); }
+
+  async uploadModelPdf(file: UploadedImage) {
+    if (file.mimetype !== 'application/pdf' || file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new BadRequestException('Seleccioná un archivo PDF válido.');
+    }
+    const client = this.configured();
+    const key = `model-reports/${randomUUID()}.pdf`;
+    try {
+      await client.send(new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: file.buffer,
+        ContentType: 'application/pdf',
+        ContentDisposition: 'inline',
+        CacheControl: 'public, max-age=31536000, immutable',
+      }));
+    } catch {
+      throw new ServiceUnavailableException('No pudimos guardar el PDF en Cloudflare R2. Intentá nuevamente.');
+    }
+    return `${this.publicUrl}/${key}`;
+  }
+
+  deleteModelPdf(url: string) { return this.deleteObjects([url], 'model-reports'); }
 
   private async uploadPanoramas(files: UploadedImage[], folder: 'projects-360' | 'houses-360') {
     const client = this.configured();
@@ -78,7 +101,7 @@ export class R2StorageService {
       }
       return uploaded;
     } catch (error) {
-      await this.deleteImages(uploaded, folder).catch(() => undefined);
+      await this.deleteObjects(uploaded, folder).catch(() => undefined);
       if (error instanceof BadRequestException) throw error;
       throw new ServiceUnavailableException('No pudimos guardar los recorridos 360 en Cloudflare R2. Intentá nuevamente.');
     }
@@ -87,7 +110,7 @@ export class R2StorageService {
   uploadProjectPanoramas(files: UploadedImage[]) { return this.uploadPanoramas(files, 'projects-360'); }
   uploadHousePanoramas(files: UploadedImage[]) { return this.uploadPanoramas(files, 'houses-360'); }
 
-  private async deleteImages(urls: string[], folder: 'projects' | 'houses' | 'projects-360' | 'houses-360') {
+  private async deleteObjects(urls: string[], folder: 'projects' | 'houses' | 'projects-360' | 'houses-360' | 'model-reports') {
     if (!this.client || !this.publicUrl) return;
     await Promise.all(urls.filter((url) => url.startsWith(`${this.publicUrl}/${folder}/`)).map((url) => {
       const key = decodeURIComponent(url.slice(this.publicUrl.length + 1));
@@ -96,8 +119,8 @@ export class R2StorageService {
   }
 
 
-  deleteProjectImages(urls: string[]) { return this.deleteImages(urls, 'projects'); }
-  deleteHouseImages(urls: string[]) { return this.deleteImages(urls, 'houses'); }
-  deleteProjectPanoramas(urls: string[]) { return this.deleteImages(urls, 'projects-360'); }
-  deleteHousePanoramas(urls: string[]) { return this.deleteImages(urls, 'houses-360'); }
+  deleteProjectImages(urls: string[]) { return this.deleteObjects(urls, 'projects'); }
+  deleteHouseImages(urls: string[]) { return this.deleteObjects(urls, 'houses'); }
+  deleteProjectPanoramas(urls: string[]) { return this.deleteObjects(urls, 'projects-360'); }
+  deleteHousePanoramas(urls: string[]) { return this.deleteObjects(urls, 'houses-360'); }
 }

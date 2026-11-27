@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import type { Request } from 'express';
-import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { AnyFilesInterceptor, FileFieldsInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { AuthGuard } from '../auth/auth.guard';
 import { AuthGateway } from '../auth/auth.gateway';
 import { AdminService } from './admin.service';
@@ -24,17 +24,38 @@ export class AdminController {
   @Patch('business-profile') async updateBusinessProfile(@Body() dto: BusinessProfileDto) { const profile = await this.admin.updateBusinessProfile(dto); this.gateway.notifyBusinessProfile(profile); return profile; }
   @Patch('house-count-profile') async updateHouseCountProfile(@Body() dto: HouseCountProfileDto) { const profile = await this.admin.updateHouseCountProfile(dto); this.gateway.notifyBusinessProfile(profile); return profile; }
   @Get('models') models() { return this.admin.houseModels(); }
-  @Patch('models/:id') @UseInterceptors(FilesInterceptor('image', 1, { limits: { fileSize: 12 * 1024 * 1024 }, fileFilter: (_req, file, callback) => callback(file.mimetype.match(/^image\/(jpeg|png|webp|avif)$/) ? null : new BadRequestException('Solo se permiten imágenes JPG, PNG, WebP o AVIF.'), Boolean(file.mimetype.match(/^image\/(jpeg|png|webp|avif)$/))) }))
-  async updateModel(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateHouseModelDto, @UploadedFiles() files: UploadedImage[] = []) {
+  @Patch('models/:id')
+  @UseInterceptors(FileFieldsInterceptor([{ name: 'image', maxCount: 1 }, { name: 'pdf', maxCount: 1 }], {
+    limits: { files: 2, fileSize: 12 * 1024 * 1024 },
+  }))
+  async updateModel(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateHouseModelDto,
+    @UploadedFiles() files: { image?: UploadedImage[]; pdf?: UploadedImage[] } = {},
+  ) {
     const current = await this.admin.houseModels().then((items) => items.find((item) => item.id === id));
     if (!current) throw new BadRequestException('El modelo no existe.');
-    const uploaded = await this.storage.uploadHouseImages(files);
+    const image = files.image?.[0];
+    const pdf = files.pdf?.[0];
+    if (image && !/^image\/(jpeg|png|webp|avif)$/.test(image.mimetype)) {
+      throw new BadRequestException('Solo se permiten imágenes JPG, PNG, WebP o AVIF.');
+    }
+    const uploaded = image ? await this.storage.uploadHouseImages([image]) : [];
+    let pdfUrl: string | undefined;
+    let model;
     try {
-      const model = await this.admin.updateHouseModel(id, dto, uploaded[0]);
-      this.gateway.notifyModelsChanged(id);
-      if (uploaded[0] && /^https?:\/\//.test(current.image)) await this.storage.deleteHouseImages([current.image]);
-      return model;
-    } catch (error) { await this.storage.deleteHouseImages(uploaded); throw error; }
+      if (pdf) pdfUrl = await this.storage.uploadModelPdf(pdf);
+      model = await this.admin.updateHouseModel(id, { ...dto, pdfUrl: pdfUrl ?? dto.pdfUrl }, uploaded[0]);
+    } catch (error) {
+      await Promise.allSettled([
+        this.storage.deleteHouseImages(uploaded),
+        ...(pdfUrl ? [this.storage.deleteModelPdf(pdfUrl)] : []),
+      ]);
+      throw error;
+    }
+    this.gateway.notifyModelsChanged(id);
+    if (uploaded[0]) await this.storage.deleteHouseImages([current.image]).catch(() => undefined);
+    return model;
   }
   @Get('reviews') googleReviews() { return this.admin.googleReviews(); }
   @Post('reviews/sync') syncGoogleReviews() { return this.placesReviews.sync(true); }

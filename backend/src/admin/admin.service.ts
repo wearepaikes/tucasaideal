@@ -164,7 +164,7 @@ export class AdminService {
       data: {
         ...dto,
         videoId: this.youtubeId(dto.videoId),
-        pdfUrl: dto.pdfUrl?.trim() || null,
+        pdfUrl: dto.pdfUrl === undefined ? undefined : dto.pdfUrl?.trim() || null,
         ...(image ? { image } : {}),
       },
     });
